@@ -1,108 +1,168 @@
-# TraceGuard — PCB Hata Tespiti
+# TraceGuard — YOLOv8 ile PCB Hata Tespiti
 
-🇬🇧 [English version](README.md)
+[English](README.md) | **Türkçe**
 
-**Durum:** Faz 1 (model iyileştirme) tamamlandı. Geliştirme sürüyor; aşağıdaki yol haritasına bakın.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/3minulguc/traceguard/blob/main/notebooks/TraceGuard.ipynb)
 
-Baskılı devre kartlarındaki (PCB) üretim hatalarını YOLOv8 tabanlı bir nesne tespiti modeliyle otomatik olarak tespit eden bir Otomatik Optik İnceleme (AOI) sistemi prototipi.
+TraceGuard, baskılı devre kartlarındaki (PCB) altı üretim hatasını tespit eden bir Otomatik
+Optik İnceleme (AOI) prototipidir: **eksik delik, fare ısırığı, açık devre, kısa devre, çıkıntı
+(spur) ve istenmeyen bakır artığı**. Transfer learning ile YOLOv8n üzerine kurulu, 693 PCB
+görselinden oluşan açık bir veri setiyle eğitilmiştir ve operatör için bir Gradio arayüzü içerir.
 
-## 🎯 Final Model Performansı
+**Durum:** Faz 1 (model geliştirme) tamamlandı. Geliştirme devam ediyor; [Yol Haritası](#yol-haritası)'na bakın.
 
-Model: **YOLOv8n** (transfer learning) · Optimizer: **Adam** · Görsel boyutu: **960×960** · Test kümesi: 104 görsel (eğitime hiç dahil edilmemiş)
+## Sonuçlar
 
-| Metrik | Değer |
-| --- | --- |
-| mAP50 | **%95,6** |
-| mAP50-95 | %52,0 |
-| Precision | %94,3 |
-| Recall | %94,7 |
-| Çıkarım hızı | ~63,9 ms/görsel (~15,6 FPS, Tesla T4 GPU) |
+İki model de aynı test kümesinde değerlendirilmiştir: eğitimde hiç kullanılmamış 104 görsel,
+448 etiketli hata.
 
-**Sınıf bazlı sonuçlar (test kümesi):**
-
-| Hata tipi | Precision | Recall | mAP50 |
+| Metrik | Baseline | Final | Fark |
 | --- | --- | --- | --- |
-| Eksik Delik (Missing Hole) | %99,6 | %100,0 | %99,5 |
-| Fare Isırığı (Mouse Bite) | %92,3 | %98,8 | %96,5 |
-| Açık Devre (Open Circuit) | %97,1 | %92,9 | %97,3 |
-| Kısa Devre (Short) | %95,8 | %96,4 | %96,8 |
-| Çıkıntı / İğne Ucu (Spur) | %83,2 | %81,3 | %84,3 |
-| İstenmeyen Bakır Artığı (Spurious Copper) | %97,8 | %98,6 | %99,2 |
+| **mAP50** | %87,6 | **%95,6** | +8,0 puan |
+| mAP50-95 | %43,3 | %52,0 | +8,7 puan |
+| Precision | %92,8 | %94,3 | +1,5 puan |
+| Recall | %83,7 | %94,7 | +11,0 puan |
 
-![Sınıf bazlı mAP50](assets/final_per_class_map50.png)
+- **Baseline:** YOLOv8n, Ultralytics varsayılan ayarları (otomatik seçilen AdamW), 640 px.
+- **Final:** YOLOv8n, hedefli oversampling + hard positive mining, Adam ve hafif augmentation,
+  960 px.
 
-## 🔍 Örnek Tahminler
+En büyük kazanç recall'da: final model çok daha az hatayı kaçırıyor. Kalite kontrolde en önemli
+nokta da bu.
+
+**Sınıf bazında (test kümesi):**
+
+| Hata tipi | Baseline mAP50 | Final mAP50 | Final precision | Final recall |
+| --- | --- | --- | --- | --- |
+| Eksik Delik (Missing Hole) | %97,7 | %99,5 | %99,6 | %100,0 |
+| Fare Isırığı (Mouse Bite) | %88,7 | %96,5 | %92,3 | %98,8 |
+| Açık Devre (Open Circuit) | %88,9 | %97,3 | %97,1 | %92,9 |
+| Kısa Devre (Short) | %96,7 | %96,8 | %95,8 | %96,4 |
+| Çıkıntı (Spur) | %67,4 | **%84,3** | %83,2 | %81,3 |
+| İstenmeyen Bakır Artığı (Spurious Copper) | %86,3 | **%99,2** | %97,8 | %98,6 |
+
+![Sınıf bazında mAP50, baseline ve final](assets/baseline_vs_final_map50.png)
+
+En çok iyileşen sınıflar, hard positive mining ile hedeflenen Spur ve Spurious Copper oldu
+(+16,9 ve +12,9 puan). Artık bütün sınıflar %80 mAP50'nin üzerinde.
+
+**Hız:** Colab Tesla T4 GPU'da 960 px ile görsel başına uçtan uca yaklaşık 64 ms (saniyede
+≈15,6 görsel).
+
+### Örnek tahminler
 
 ![Açık Devre ve Fare Isırığı](assets/predictions_1.png)
 ![Eksik Delik ve Spur](assets/predictions_2.png)
 ![Kısa Devre ve İstenmeyen Bakır Artığı](assets/predictions_3.png)
 
-**Confusion matrix (test kümesi):**
+### Confusion matrix (final model, test kümesi)
 
-![Confusion Matrix](assets/confusion_matrix.png)
+![Confusion matrix](assets/confusion_matrix.png)
 
-## 🖥️ Operatör Arayüzü
+## Final model nasıl geliştirildi
 
-Gradio tabanlı arayüzde operatör bir PCB görseli yükleyip güven eşiğini (confidence threshold) ayarlayarak anlık hata tespiti yapabilir.
+Baseline'dan başlayarak her adım yalnızca sonuçları iyileştirdiyse tutuldu. Elenen
+alternatifler [deney kaydında](experiments/TraceGuard_experiment_log.ipynb) yer alıyor.
+
+| Adım | Ne yapıldı | Neden |
+| --- | --- | --- |
+| 1 | **Hedefli oversampling:** Fare Isırığı eğitim görselleri ×2 | Fare Isırığı zayıf bir sınıftı. ×4 oranı Spur ve Spurious Copper'a zarar verdiği için ×2'de kalındı. Yerine daha güçlü yerleşik augmentation denendi, Spur'u kötüleştirdiği için elendi. |
+| 2 | **Adam + hafif augmentation** (`scale=0.4`, `translate=0.1`, `degrees=5`) | Bu veri setinde iki ayrı karşılaştırmada Adam, AdamW'den iyi sonuç verdi. |
+| 3 | Spur ve Spurious Copper için **hard positive mining** | Ara model eğitim kümesinde çalıştırılır. Bir hatayı kaçırdığı 96 görsel (IoU > 0,5 ve güven > 0,4 olan aynı sınıf tahmin yok) üçer ek kopyayla çoğaltılır; eğitim kümesi 858 görsele çıkar. |
+| 4 | **Görsel boyutu 640 → 960** | Spur hataları görüntünün çok küçük bir kısmını kaplıyor; darboğaz veri miktarı değil çözünürlüktü. Karşılığında çıkarım yavaşladı. |
+
+## Operatör arayüzü
+
+Notebook'un sonundaki Gradio demosunda operatör bir PCB görseli yükler, güven eşiğini ayarlar
+ve tespit edilen hataları kısa bir özetle birlikte görür.
 
 ![Gradio arayüzü](assets/gradio_interface.png)
 
-## 🧪 İyileştirme Süreci
+## Repo yapısı
 
-Baseline model (YOLOv8n, AdamW, 640px) ile başlayıp aşağıdaki adımlar sırayla denendi ve her adımda sonuçlar ölçüldü:
+```
+traceguard/
+├── notebooks/
+│   └── TraceGuard.ipynb                  # Sade, tekrarlanabilir akış (buradan başlayın)
+├── experiments/
+│   └── TraceGuard_experiment_log.ipynb   # Elenenler dahil tüm deneylerin kronolojik kaydı
+├── weights/
+│   ├── baseline_yolov8n_640.pt           # Baseline model
+│   ├── intermediate_yolov8n_640.pt       # Ara model, hard positive mining için kullanılır
+│   └── final_yolov8n_960.pt              # Final model
+├── data/
+│   └── dataset_split.json                # Sabit train / val / test bölünmesi (485 / 104 / 104 görsel)
+├── assets/                               # README görselleri
+├── requirements.txt
+└── LICENSE
+```
 
-1. **Fare Isırığı sınıfı için veri dengeleme:** YOLO'nun yerleşik augmentation parametrelerini artırmak ile hedefli oversampling karşılaştırıldı. Augmentation diğer sınıflarda (özellikle Spur) gerilemeye yol açtığı için elendi, oversampling seçildi.
-2. **Oversampling oranının yeniden ayarlanması:** İlk seçilen ×4 oran Spur ve Spurious Copper sınıflarında yan etki yarattı; oran ×2'ye düşürüldü.
-3. **Optimizer seçimi:** Adam ve AdamW iki ayrı karşılaştırmada denendi, ikisinde de Adam önde çıktı.
-4. **Hafif augmentation:** `scale=0.4`, `translate=0.1`, `degrees=5` (copy_paste bilinçli olarak kullanılmadı).
-5. **Hard Positive Mining:** Eğitim setinde modelin zorlandığı görseller (düşük IoU eşleşmesi veya düşük güven) programatik olarak tespit edilip hedefli çoğaltıldı. Spurious Copper belirgin iyileşti, Spur %80 eşiğinin altında kaldı.
-6. **Çözünürlük artırımı (640 → 960):** Spur hatasının görüntüde çok küçük bir alan kaplaması nedeniyle sorun veri miktarından çok çözünürlük kaynaklıydı. 960px ile tüm sınıflar %80 mAP50 üzerine çıktı. Karşılığında çıkarım hızı düştü (≈49,5 ms → ≈63,9 ms).
+Deney kaydı sürecin kaydı olarak tutuluyor. İçindeki ilk baseline sonuçları bölünme
+sabitlenmeden önce ölçüldü; adil karşılaştırma yukarıdaki ve `notebooks/TraceGuard.ipynb`
+içindeki karşılaştırmadır.
 
-Elenen denemeler dahil tüm süreç `TraceGuard.ipynb` içinde kronolojik olarak kayıtlıdır.
+## Başlarken
 
-## 📁 Repo İçeriği
+### Notebook'u Google Colab'de çalıştırma
 
-| Dosya | Açıklama |
-| --- | --- |
-| `TraceGuard.ipynb` | Çalışma defteri: veri hazırlığı, tüm denemeler (elenenler dahil), final değerlendirme ve Gradio arayüzü |
-| `best_v5_final_imgsz960.pt` | **Final model** ağırlıkları (imgsz=960) |
-| `best.pt` | İlk (baseline) model ağırlıkları, karşılaştırma amaçlı saklanıyor |
-| `dataset_split.json` | Kalıcı train/val/test bölünmesi (görsel adları) |
-| `assets/` | README görselleri |
+1. Sayfanın üstündeki **Open in Colab** rozetine tıklayın.
+2. GPU seçin: *Runtime → Change runtime type → T4 GPU*.
+3. Kaggle API token'ınızı Colab'e `KAGGLE_API_TOKEN` adlı bir secret olarak ekleyin
+   (Kaggle → *Settings → API → Create New Token*; Colab'de sol menüdeki anahtar simgesi).
+4. Hepsini çalıştırın: *Runtime → Run all*.
 
-## 🚀 Kullanım
+Varsayılan ayarda (`RUN_TRAINING = False`) notebook hazır ağırlıkları yükler; birkaç dakikada
+biter ve etkileşimli demoyla sonlanır. Bütün modelleri sıfırdan eğitmek için yapılandırma
+hücresinde `RUN_TRAINING = True` yapın (T4'te yaklaşık 1,5–2 saat).
 
-Final modelle çıkarım:
+### Final modeli kendi bilgisayarınızda kullanma
+
+```bash
+git clone https://github.com/3minulguc/traceguard.git
+cd traceguard
+pip install ultralytics
+```
 
 ```python
 from ultralytics import YOLO
 
-model = YOLO("best_v5_final_imgsz960.pt")
-results = model("pcb_gorsel.jpg", imgsz=960, conf=0.25)
+model = YOLO("weights/final_yolov8n_960.pt")
+results = model.predict("pcb_gorseliniz.jpg", imgsz=960, conf=0.25)
 results[0].show()
 ```
 
-Veri seti [Kaggle PCB Defects Dataset](https://www.kaggle.com/datasets/akhatova/pcb-defects) üzerinden indirilir. Aynı bölünmeyi yeniden üretmek için `dataset_split.json` kullanılabilir.
+## Veri seti
 
-> **Not:** Notebook'taki Google Drive yolları yazarın kendi ortamına aittir. Kendi ortamınızda çalıştırırken model yolunu bu repodaki ağırlık dosyasıyla değiştirin.
+[Kaggle'daki PCB Defects veri seti](https://www.kaggle.com/datasets/akhatova/pcb-defects) altı
+sınıfta yaklaşık 2.950 etiketli hata içeren 693 PCB görselinden oluşur. Görseller bu repoda
+yer almaz; notebook bunları Kaggle API ile indirir. Bütün deneylerde kullanılan bölünme
+`data/dataset_split.json` dosyasında saklandığı için sonuçlar birebir tekrarlanabilir.
 
-## ⚠️ Notlar ve Sınırlılıklar
+## Sınırlılıklar
 
-- **Küçük test kümesi:** Test kümesi 104 görseldir; sınıf başına 13–20 görsel düşer (Spur'da 13). Sınıf bazlı sonuçlar bu nedenle yüksek varyans taşır.
-- **Test kümesi iterasyonda da kullanıldı:** Yöntem seçimleri aynı test kümesindeki sonuçlara bakılarak yapıldı (ayrı bir son hold-out kümesi yok). Bildirilen değerler bu yüzden iyimser olabilir.
-- **Baseline karşılaştırması:** Baseline sonuçları (mAP50 %86,1) ilk veri bölünmesinde ölçüldü. Bölünme sonradan farklı ortamlarda tutarsız üretildiği fark edilip `dataset_split.json` ile sabitlendi. Baseline yeni bölünmede yeniden eğitilmediği için bu iki sayı doğrudan karşılaştırılmamalıdır. Yeniden değerlendirme planlanmaktadır.
-- **Çıkarım hızı:** 960px çözünürlük doğruluğu artırdı ancak hızı düşürdü. Gerçek zamanlı hat kullanımı için optimizasyon gerekir.
-- Eğitim sonuçları, GPU ve rastgelelikten kaynaklanan küçük çalıştırmalar arası farklılıklar gösterebilir.
+- **Küçük test kümesi:** 104 görsel, yani sınıf başına 13–20 görsel (Spur'da 13). Sınıf bazlı
+  sonuçların varyansı yüksektir.
+- **Ayrı bir hold-out kümesi yok:** yöntem seçimleri aynı test kümesindeki sonuçlara bakılarak
+  yapıldı; bildirilen değerler bu yüzden biraz iyimser olabilir.
+- **Her model bir kez eğitildi:** Kısa Devre'deki +0,1 puan gibi küçük farklar normal
+  çalıştırmalar arası değişim içinde kalır.
+- **Hız:** 960 px doğruluğu artırdı ama çıkarımı yavaşlattı. Üretim hattında gerçek zamanlı
+  kullanım için optimizasyon gerekir (ör. ONNX / TensorRT dönüşümü, INT8 kuantizasyon).
 
-## 🗺️ Yol Haritası
+## Yol Haritası
 
-Geliştirme devam ediyor. Sıradaki işler:
+- [x] Sabit train / val / test bölünmesi
+- [x] Adil karşılaştırma için baseline'ın sabit bölünmede yeniden eğitilmesi
+- [x] Sade, tekrarlanabilir İngilizce notebook
+- [ ] Sentetik hata görselleriyle fine-tuning
+- [ ] Daha güvenilir sonuçlar için ayrı bir hold-out kümesi veya cross-validation
+- [ ] Gömülü cihazda çalıştırma (ONNX / INT8 kuantizasyon)
 
-- [ ] Baseline'ın güncel bölünmede yeniden eğitilip adil karşılaştırma yapılması
-- [ ] Sentetik (yapay zeka üretimi) hata görselleriyle fine-tuning
-- [ ] Notebook'un sade, yalnızca final akışı gösteren bir sürümü
-- [ ] İleride: kenar cihaz dağıtımı (Raspberry Pi 4, ONNX / INT8 kuantizasyon)
+## Geliştiren
 
-## 👤 Geliştiren
+**Emin Ülgüç** — Manisa Celal Bayar Üniversitesi, Bilgisayar Mühendisliği
 
-Emin Ülgüç — Manisa Celal Bayar Üniversitesi, Bilgisayar Mühendisliği
+## Lisans
+
+Kod ve model ağırlıkları [MIT Lisansı](LICENSE) ile yayınlanmıştır. Veri seti bu lisansın
+kapsamında değildir; kendi koşulları için Kaggle sayfasına bakın.

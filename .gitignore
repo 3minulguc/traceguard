@@ -1,0 +1,16 @@
+# Downloaded dataset and generated training data
+pcb_defects/
+pcb-defects.zip
+dataset_yolo/
+data.yaml
+
+# Training / evaluation outputs
+runs/
+yolov8n.pt
+
+# Python and notebook caches
+__pycache__/
+.ipynb_checkpoints/
+
+# OS files
+.DS_Store
