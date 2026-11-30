@@ -6,8 +6,8 @@
 
 TraceGuard, baskılı devre kartlarındaki (PCB) altı üretim hatasını tespit eden bir Otomatik
 Optik İnceleme (AOI) prototipidir: **eksik delik, fare ısırığı, açık devre, kısa devre, çıkıntı
-(spur) ve istenmeyen bakır artığı**. Transfer learning ile YOLOv8n üzerine kurulu, 693 PCB
-görselinden oluşan açık bir veri setiyle eğitilmiştir ve operatör için bir Gradio arayüzü içerir.
+(spur) ve istenmeyen bakır artığı**. Transfer learning ile YOLOv8n üzerine kuruludur, 693 PCB
+görselinden oluşan açık bir veri setini kullanır ve operatör için bir Gradio arayüzü içerir.
 
 ## Sonuçlar
 
@@ -64,9 +64,9 @@ alternatifler [deney kaydında](experiments/TraceGuard_experiment_log.ipynb) yer
 
 | Adım | Ne yapıldı | Neden |
 | --- | --- | --- |
-| 1 | **Hedefli oversampling:** Fare Isırığı eğitim görselleri ×2 | Fare Isırığı zayıf bir sınıftı. ×4 oranı Spur ve Spurious Copper'a zarar verdiği için ×2'de kalındı. Yerine daha güçlü yerleşik augmentation denendi, Spur'u kötüleştirdiği için elendi. |
+| 1 | **Hedefli oversampling:** Fare Isırığı eğitim görselleri ×2 | İlk deneylerde en zayıf sınıf Fare Isırığıydı. ×4 oranı Spur ve Spurious Copper'a zarar verdiği için ×2'de kalındı. Yerine daha güçlü yerleşik augmentation denendi, Spur'u kötüleştirdiği için elendi. |
 | 2 | **Adam + hafif augmentation** (`scale=0.4`, `translate=0.1`, `degrees=5`) | Bu veri setinde iki ayrı karşılaştırmada Adam, AdamW'den iyi sonuç verdi. |
-| 3 | Spur ve Spurious Copper için **hard positive mining** | Ara model eğitim kümesinde çalıştırılır. Bir hatayı kaçırdığı 96 görsel (IoU > 0,5 ve güven > 0,4 olan aynı sınıf tahmin yok) üçer ek kopyayla çoğaltılır; eğitim kümesi 858 görsele çıkar. |
+| 3 | Spur ve Spurious Copper için **hard positive mining** | 2. adımın modeli (640 px) eğitim kümesinde çalıştırılır. Bir hatayı kaçırdığı 96 görsel (IoU > 0,5 ve güven > 0,4 olan aynı sınıf tahmin yok) üçer ek kopyayla çoğaltılır; eğitim kümesi 858 görsele çıkar. |
 | 4 | **Görsel boyutu 640 → 960** | Spur hataları görüntünün çok küçük bir kısmını kaplıyor; darboğaz veri miktarı değil çözünürlüktü. Karşılığında çıkarım yavaşladı. |
 
 ## Operatör arayüzü
@@ -106,7 +106,7 @@ içindeki karşılaştırmadır.
 1. Sayfanın üstündeki **Open in Colab** rozetine tıklayın.
 2. GPU seçin: *Runtime → Change runtime type → T4 GPU*.
 3. Kaggle API token'ınızı Colab'e `KAGGLE_API_TOKEN` adlı bir secret olarak ekleyin
-   (Kaggle → *Settings → API → Create New Token*; Colab'de sol menüdeki anahtar simgesi).
+   (Kaggle → *Settings → API* bölümünden yeni bir token oluşturun; Colab'de sol menüdeki anahtar simgesini kullanın).
 4. Hepsini çalıştırın: *Runtime → Run all*.
 
 Varsayılan ayarda (`RUN_TRAINING = False`) notebook hazır ağırlıkları yükler; birkaç dakikada
@@ -132,7 +132,7 @@ results[0].show()
 ## Veri seti
 
 [Kaggle'daki PCB Defects veri seti](https://www.kaggle.com/datasets/akhatova/pcb-defects) altı
-sınıfta yaklaşık 2.950 etiketli hata içeren 693 PCB görselinden oluşur. Görseller bu repoda
+sınıfta 2.953 etiketli hata içeren 693 PCB görselinden oluşur. Görseller bu repoda
 yer almaz; notebook bunları Kaggle API ile indirir. Bütün deneylerde kullanılan bölünme
 `data/dataset_split.json` dosyasında saklandığı için sonuçlar birebir tekrarlanabilir.
 

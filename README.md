@@ -6,12 +6,12 @@
 
 TraceGuard is an Automated Optical Inspection (AOI) prototype that detects six types of
 manufacturing defects on printed circuit boards: **missing hole, mouse bite, open circuit,
-short, spur and spurious copper**. It is built on YOLOv8n with transfer learning, trained on a
-public dataset of 693 PCB images, and comes with a Gradio interface for an operator.
+short, spur and spurious copper**. It is built on YOLOv8n with transfer learning, uses a public
+dataset of 693 PCB images, and comes with a Gradio interface for an operator.
 
 ## Results
 
-Both models are evaluated on the same held-out test set: 104 images with 448 labelled defects,
+Both models are evaluated on the same test set: 104 images with 448 labelled defects,
 never used for training.
 
 | Metric | Baseline | Final | Change |
@@ -64,9 +64,9 @@ alternatives are documented in the [experiment log](experiments/TraceGuard_exper
 
 | Step | What | Why |
 | --- | --- | --- |
-| 1 | **Targeted oversampling:** Mouse Bite training images ×2 | Mouse Bite was a weak class. A ×4 ratio hurt Spur and Spurious Copper, so ×2 was kept. Stronger built-in augmentation was tried instead and dropped because it degraded Spur. |
+| 1 | **Targeted oversampling:** Mouse Bite training images ×2 | In the early experiments Mouse Bite was the weakest class. A ×4 ratio hurt Spur and Spurious Copper, so ×2 was kept. Stronger built-in augmentation was tried instead and dropped because it degraded Spur. |
 | 2 | **Adam + light augmentation** (`scale=0.4`, `translate=0.1`, `degrees=5`) | Adam beat AdamW in two separate comparisons on this dataset. |
-| 3 | **Hard positive mining** for Spur and Spurious Copper | An intermediate model is run on the training set. The 96 images where it misses a defect (no same-class prediction with IoU > 0.5 and confidence > 0.4) get 3 extra copies each, bringing the training set to 858 images. |
+| 3 | **Hard positive mining** for Spur and Spurious Copper | The step-2 model (640 px) is run on the training set. The 96 images where it misses a defect (no same-class prediction with IoU > 0.5 and confidence > 0.4) get 3 extra copies each, bringing the training set to 858 images. |
 | 4 | **Input size 640 → 960** | Spur defects cover a tiny part of the image, so the bottleneck was resolution rather than the amount of data. The trade-off is slower inference. |
 
 ## Operator interface
@@ -107,7 +107,7 @@ before the split was fixed, so the fair comparison is the one above and in
 1. Click the **Open in Colab** badge at the top of this page.
 2. Select a GPU: *Runtime → Change runtime type → T4 GPU*.
 3. Add your Kaggle API token as a Colab secret named `KAGGLE_API_TOKEN`
-   (Kaggle → *Settings → API → Create New Token*; in Colab, the key icon in the left sidebar).
+   (generate one under Kaggle → *Settings → API*; in Colab, use the key icon in the left sidebar).
 4. Run everything: *Runtime → Run all*.
 
 By default (`RUN_TRAINING = False`) the notebook loads the released weights, so it finishes in a
@@ -133,7 +133,7 @@ results[0].show()
 ## Dataset
 
 The [PCB Defects dataset on Kaggle](https://www.kaggle.com/datasets/akhatova/pcb-defects)
-contains 693 PCB images with about 2,950 labelled defects in six classes. The images are not
+contains 693 PCB images with 2,953 labelled defects in six classes. The images are not
 included in this repository; the notebook downloads them with the Kaggle API. The split used
 for every experiment is stored in `data/dataset_split.json`, so the results can be reproduced
 exactly.
