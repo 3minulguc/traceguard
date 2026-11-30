@@ -9,8 +9,6 @@ Optik İnceleme (AOI) prototipidir: **eksik delik, fare ısırığı, açık dev
 (spur) ve istenmeyen bakır artığı**. Transfer learning ile YOLOv8n üzerine kurulu, 693 PCB
 görselinden oluşan açık bir veri setiyle eğitilmiştir ve operatör için bir Gradio arayüzü içerir.
 
-**Durum:** Faz 1 (model geliştirme) tamamlandı. Geliştirme devam ediyor; [Yol Haritası](#yol-haritası)'na bakın.
-
 ## Sonuçlar
 
 İki model de aynı test kümesinde değerlendirilmiştir: eğitimde hiç kullanılmamış 104 görsel,
@@ -18,10 +16,10 @@ görselinden oluşan açık bir veri setiyle eğitilmiştir ve operatör için b
 
 | Metrik | Baseline | Final | Fark |
 | --- | --- | --- | --- |
-| **mAP50** | %87,6 | **%95,6** | +8,0 puan |
+| **mAP50** | %87,6 | **%95,5** | +7,8 puan |
 | mAP50-95 | %43,3 | %52,0 | +8,7 puan |
 | Precision | %92,8 | %94,3 | +1,5 puan |
-| Recall | %83,7 | %94,7 | +11,0 puan |
+| Recall | %83,7 | %94,7 | +10,9 puan |
 
 - **Baseline:** YOLOv8n, Ultralytics varsayılan ayarları (otomatik seçilen AdamW), 640 px.
 - **Final:** YOLOv8n, hedefli oversampling + hard positive mining, Adam ve hafif augmentation,
@@ -34,20 +32,20 @@ nokta da bu.
 
 | Hata tipi | Baseline mAP50 | Final mAP50 | Final precision | Final recall |
 | --- | --- | --- | --- | --- |
-| Eksik Delik (Missing Hole) | %97,7 | %99,5 | %99,6 | %100,0 |
-| Fare Isırığı (Mouse Bite) | %88,7 | %96,5 | %92,3 | %98,8 |
-| Açık Devre (Open Circuit) | %88,9 | %97,3 | %97,1 | %92,9 |
-| Kısa Devre (Short) | %96,7 | %96,8 | %95,8 | %96,4 |
-| Çıkıntı (Spur) | %67,4 | **%84,3** | %83,2 | %81,3 |
-| İstenmeyen Bakır Artığı (Spurious Copper) | %86,3 | **%99,2** | %97,8 | %98,6 |
+| Eksik Delik (Missing Hole) | %97,7 | %100,0 | %99,6 | %100,0 |
+| Fare Isırığı (Mouse Bite) | %88,7 | %96,0 | %92,3 | %98,8 |
+| Açık Devre (Open Circuit) | %88,9 | %97,1 | %97,1 | %92,9 |
+| Kısa Devre (Short) | %96,7 | %96,3 | %95,8 | %96,4 |
+| Çıkıntı (Spur) | %67,4 | **%84,0** | %83,2 | %81,3 |
+| İstenmeyen Bakır Artığı (Spurious Copper) | %86,3 | **%99,6** | %97,8 | %98,6 |
 
 ![Sınıf bazında mAP50, baseline ve final](assets/baseline_vs_final_map50.png)
 
 En çok iyileşen sınıflar, hard positive mining ile hedeflenen Spur ve Spurious Copper oldu
-(+16,9 ve +12,9 puan). Artık bütün sınıflar %80 mAP50'nin üzerinde.
+(+16,6 ve +13,3 puan). Artık bütün sınıflar %80 mAP50'nin üzerinde.
 
-**Hız:** Colab Tesla T4 GPU'da 960 px ile görsel başına uçtan uca yaklaşık 64 ms (saniyede
-≈15,6 görsel).
+**Hız:** Colab Tesla T4 GPU'da 960 px ile görsel başına uçtan uca yaklaşık 61 ms (saniyede
+≈16 görsel).
 
 ### Örnek tahminler
 
@@ -73,8 +71,8 @@ alternatifler [deney kaydında](experiments/TraceGuard_experiment_log.ipynb) yer
 
 ## Operatör arayüzü
 
-Notebook'un sonundaki Gradio demosunda operatör bir PCB görseli yükler, güven eşiğini ayarlar
-ve tespit edilen hataları kısa bir özetle birlikte görür.
+Notebook'un sonundaki Gradio demosunda operatör bir PCB görseli yükler (ya da test örneklerinden
+birini seçer), güven eşiğini ayarlar ve tespit edilen hataları kısa bir özetle birlikte görür.
 
 ![Gradio arayüzü](assets/gradio_interface.png)
 
@@ -144,19 +142,10 @@ yer almaz; notebook bunları Kaggle API ile indirir. Bütün deneylerde kullanı
   sonuçların varyansı yüksektir.
 - **Ayrı bir hold-out kümesi yok:** yöntem seçimleri aynı test kümesindeki sonuçlara bakılarak
   yapıldı; bildirilen değerler bu yüzden biraz iyimser olabilir.
-- **Her model bir kez eğitildi:** Kısa Devre'deki +0,1 puan gibi küçük farklar normal
+- **Her model bir kez eğitildi:** Kısa Devre'deki −0,4 puan gibi küçük farklar normal
   çalıştırmalar arası değişim içinde kalır.
 - **Hız:** 960 px doğruluğu artırdı ama çıkarımı yavaşlattı. Üretim hattında gerçek zamanlı
   kullanım için optimizasyon gerekir (ör. ONNX / TensorRT dönüşümü, INT8 kuantizasyon).
-
-## Yol Haritası
-
-- [x] Sabit train / val / test bölünmesi
-- [x] Adil karşılaştırma için baseline'ın sabit bölünmede yeniden eğitilmesi
-- [x] Sade, tekrarlanabilir İngilizce notebook
-- [ ] Sentetik hata görselleriyle fine-tuning
-- [ ] Daha güvenilir sonuçlar için ayrı bir hold-out kümesi veya cross-validation
-- [ ] Gömülü cihazda çalıştırma (ONNX / INT8 kuantizasyon)
 
 ## Geliştiren
 

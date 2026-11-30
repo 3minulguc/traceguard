@@ -9,8 +9,6 @@ manufacturing defects on printed circuit boards: **missing hole, mouse bite, ope
 short, spur and spurious copper**. It is built on YOLOv8n with transfer learning, trained on a
 public dataset of 693 PCB images, and comes with a Gradio interface for an operator.
 
-**Status:** Phase 1 (model development) is complete. Development continues; see the [Roadmap](#roadmap).
-
 ## Results
 
 Both models are evaluated on the same held-out test set: 104 images with 448 labelled defects,
@@ -18,10 +16,10 @@ never used for training.
 
 | Metric | Baseline | Final | Change |
 | --- | --- | --- | --- |
-| **mAP50** | 87.6% | **95.6%** | +8.0 pts |
+| **mAP50** | 87.6% | **95.5%** | +7.8 pts |
 | mAP50-95 | 43.3% | 52.0% | +8.7 pts |
 | Precision | 92.8% | 94.3% | +1.5 pts |
-| Recall | 83.7% | 94.7% | +11.0 pts |
+| Recall | 83.7% | 94.7% | +10.9 pts |
 
 - **Baseline:** YOLOv8n, Ultralytics defaults (AdamW chosen automatically), 640 px input.
 - **Final:** YOLOv8n, targeted oversampling + hard positive mining, Adam with light
@@ -34,19 +32,19 @@ most in quality control.
 
 | Defect type | Baseline mAP50 | Final mAP50 | Final precision | Final recall |
 | --- | --- | --- | --- | --- |
-| Missing Hole | 97.7% | 99.5% | 99.6% | 100.0% |
-| Mouse Bite | 88.7% | 96.5% | 92.3% | 98.8% |
-| Open Circuit | 88.9% | 97.3% | 97.1% | 92.9% |
-| Short | 96.7% | 96.8% | 95.8% | 96.4% |
-| Spur | 67.4% | **84.3%** | 83.2% | 81.3% |
-| Spurious Copper | 86.3% | **99.2%** | 97.8% | 98.6% |
+| Missing Hole | 97.7% | 100.0% | 99.6% | 100.0% |
+| Mouse Bite | 88.7% | 96.0% | 92.3% | 98.8% |
+| Open Circuit | 88.9% | 97.1% | 97.1% | 92.9% |
+| Short | 96.7% | 96.3% | 95.8% | 96.4% |
+| Spur | 67.4% | **84.0%** | 83.2% | 81.3% |
+| Spurious Copper | 86.3% | **99.6%** | 97.8% | 98.6% |
 
 ![Per-class mAP50, baseline vs. final](assets/baseline_vs_final_map50.png)
 
 Spur and Spurious Copper, the two classes targeted by hard positive mining, improved the most
-(+16.9 and +12.9 points). Every class is now above 80% mAP50.
+(+16.6 and +13.3 points). Every class is now above 80% mAP50.
 
-**Speed:** about 64 ms per image end to end at 960 px (≈15.6 images per second) on a Colab
+**Speed:** about 61 ms per image end to end at 960 px (≈16 images per second) on a Colab
 Tesla T4 GPU.
 
 ### Example predictions
@@ -73,8 +71,9 @@ alternatives are documented in the [experiment log](experiments/TraceGuard_exper
 
 ## Operator interface
 
-The Gradio demo at the end of the notebook lets an operator upload a PCB image, set the
-confidence threshold and see the detected defects with a short summary.
+The Gradio demo at the end of the notebook lets an operator upload a PCB image (or pick one of
+the test examples), set the confidence threshold and see the detected defects with a short
+summary.
 
 ![Gradio interface](assets/gradio_interface.png)
 
@@ -145,19 +144,10 @@ exactly.
   have high variance.
 - **No separate hold-out set:** method choices were made by looking at results on the same test
   set, so the reported numbers may be slightly optimistic.
-- **Single training run per model:** small differences, such as Short (+0.1 pts), are within
+- **Single training run per model:** small differences, such as Short (−0.4 pts), are within
   normal run-to-run variation.
 - **Speed:** 960 px improves accuracy but slows inference. Real-time use on a production line
   would need optimization (e.g. ONNX / TensorRT export, INT8 quantization).
-
-## Roadmap
-
-- [x] Fixed train / val / test split
-- [x] Baseline retrained on the fixed split for a fair comparison
-- [x] Clean, reproducible English notebook
-- [ ] Fine-tuning with synthetic defect images
-- [ ] A separate hold-out set or cross-validation for more reliable estimates
-- [ ] Edge deployment (ONNX / INT8 quantization on an embedded device)
 
 ## Author
 
