@@ -21,9 +21,13 @@ görselinden oluşan açık bir veri setini kullanır ve operatör için bir Gra
 | Precision | %92,8 | %94,3 | +1,5 puan |
 | Recall | %83,7 | %94,7 | +10,9 puan |
 
-- **Baseline:** YOLOv8n, Ultralytics varsayılan ayarları (otomatik seçilen AdamW), 640 px.
+Farklar yuvarlanmamış değerlerden hesaplandığı için tablodaki yuvarlanmış sayılardan 0,1 puan sapabilir.
+
+- **Baseline:** YOLOv8n, Ultralytics varsayılan ayarları (otomatik seçilen AdamW), 640 px,
+  batch 16.
 - **Final:** YOLOv8n, hedefli oversampling + hard positive mining, Adam ve hafif augmentation,
-  960 px.
+  960 px, batch 8 (960 px görseller daha fazla GPU belleği gerektirdiği için).
+- İkisi de aynı COCO ön-eğitimli ağırlıklardan başlar ve 50 epoch eğitilir.
 
 En büyük kazanç recall'da: final model çok daha az hatayı kaçırıyor. Kalite kontrolde en önemli
 nokta da bu.
@@ -132,12 +136,18 @@ results[0].show()
 ## Veri seti
 
 [Kaggle'daki PCB Defects veri seti](https://www.kaggle.com/datasets/akhatova/pcb-defects) altı
-sınıfta 2.953 etiketli hata içeren 693 PCB görselinden oluşur. Görseller bu repoda
+sınıfta 2.953 etiketli hata içeren 693 PCB görselinden oluşur. Pekin Üniversitesi'nde, endüstriyel
+kamerayla çekilen 10 şablon karttan üretilmiştir; hatalar görsellere dijital olarak eklenmiştir
+([Huang & Wei, 2019](https://arxiv.org/abs/1901.08204)). Görseller bu repoda
 yer almaz; notebook bunları Kaggle API ile indirir. Bütün deneylerde kullanılan bölünme
 `data/dataset_split.json` dosyasında saklandığı için sonuçlar birebir tekrarlanabilir.
 
 ## Sınırlılıklar
 
+- **Eğitimde ve testte aynı kartlar:** 693 görsel yalnızca 10 şablon karttan geliyor ve bölünme
+  kart bazında değil görsel bazında yapıldı. Bu yüzden 10 kartın hepsi hem eğitim hem test
+  kümesinde var. Hatalar da sentetik. Sonuçlar bu nedenle bilinen kart tasarımlarındaki
+  performansı gösterir; yeni tasarımlarda ve gerçek üretim hatalarında büyük ihtimalle daha düşüktür.
 - **Küçük test kümesi:** 104 görsel, yani sınıf başına 13–20 görsel (Spur'da 13). Sınıf bazlı
   sonuçların varyansı yüksektir.
 - **Ayrı bir hold-out kümesi yok:** yöntem seçimleri aynı test kümesindeki sonuçlara bakılarak

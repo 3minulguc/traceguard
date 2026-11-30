@@ -21,9 +21,13 @@ never used for training.
 | Precision | 92.8% | 94.3% | +1.5 pts |
 | Recall | 83.7% | 94.7% | +10.9 pts |
 
-- **Baseline:** YOLOv8n, Ultralytics defaults (AdamW chosen automatically), 640 px input.
+Changes are computed from unrounded values, so they can differ by 0.1 from the rounded numbers shown.
+
+- **Baseline:** YOLOv8n, Ultralytics defaults (AdamW chosen automatically), 640 px input,
+  batch 16.
 - **Final:** YOLOv8n, targeted oversampling + hard positive mining, Adam with light
-  augmentation, 960 px input.
+  augmentation, 960 px input, batch 8 (960 px images need more GPU memory).
+- Both start from the same COCO-pretrained weights and train for 50 epochs.
 
 The largest gain is in recall: the final model misses far fewer defects, which is what matters
 most in quality control.
@@ -133,13 +137,19 @@ results[0].show()
 ## Dataset
 
 The [PCB Defects dataset on Kaggle](https://www.kaggle.com/datasets/akhatova/pcb-defects)
-contains 693 PCB images with 2,953 labelled defects in six classes. The images are not
+contains 693 PCB images with 2,953 labelled defects in six classes. It was created at Peking
+University from 10 template boards photographed with an industrial camera; the defects were
+added digitally ([Huang & Wei, 2019](https://arxiv.org/abs/1901.08204)). The images are not
 included in this repository; the notebook downloads them with the Kaggle API. The split used
 for every experiment is stored in `data/dataset_split.json`, so the results can be reproduced
 exactly.
 
 ## Limitations
 
+- **Same boards in training and test:** the 693 images come from only 10 template boards, and
+  the split is by image, not by board, so all 10 boards appear in both the training and the test
+  set. The defects are also synthetic. The results therefore show performance on known board
+  designs; on new designs and on real production defects it is likely lower.
 - **Small test set:** 104 images, i.e. 13–20 images per class (13 for Spur). Per-class results
   have high variance.
 - **No separate hold-out set:** method choices were made by looking at results on the same test
